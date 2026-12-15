@@ -40,13 +40,13 @@ npm run dev
 Then open:
 
 ```text
-http://localhost:3000
+http://localhost:8082
 ```
 
 If you are opening it from another device on the same network, use the Pi's IP address:
 
 ```text
-http://RASPBERRY_PI_IP:3000
+http://RASPBERRY_PI_IP:8082
 ```
 
 ## Production-ish Start
