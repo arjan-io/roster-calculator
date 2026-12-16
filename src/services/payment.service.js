@@ -1,4 +1,5 @@
 import { db, transaction } from "../db/connection.js";
+import { sectorCountsSql } from "../db/sectorCounts.js";
 
 export function listPaymentPeriods() {
   const periods = db.prepare(`
@@ -216,20 +217,16 @@ export function calculatePaymentPreview(paymentMonth) {
   const sectorRate = rosterComponentMap.get("sector");
   const sectorRateValue = componentValue(sectorRate, rosterPeriod.basicSalary);
   const sectorCounts = db.prepare(`
-    SELECT
-      SUM(CASE WHEN distance_nm <= 399 THEN 1 ELSE 0 END) AS shortCount,
-      SUM(CASE WHEN distance_nm BETWEEN 400 AND 1000 THEN 1 ELSE 0 END) AS mediumCount,
-      SUM(CASE WHEN distance_nm BETWEEN 1001 AND 1500 THEN 1 ELSE 0 END) AS longCount,
-      SUM(CASE WHEN distance_nm > 1500 THEN 1 ELSE 0 END) AS extraLongCount
+    SELECT ${sectorCountsSql}
     FROM flights
     WHERE substr(flight_date, 1, 7) = ?
       AND distance_nm IS NOT NULL
   `).get(rosterMonth);
   const sectorBreakdown = [
-    sectorBreakdownRow("Short", Number(sectorCounts.shortCount || 0), 0.8, sectorRateValue),
-    sectorBreakdownRow("Medium", Number(sectorCounts.mediumCount || 0), 1.2, sectorRateValue),
-    sectorBreakdownRow("Long", Number(sectorCounts.longCount || 0), 1.5, sectorRateValue),
-    sectorBreakdownRow("Extra long", Number(sectorCounts.extraLongCount || 0), 2.5, sectorRateValue)
+    sectorBreakdownRow("Short", Number(sectorCounts.short || 0), 0.8, sectorRateValue),
+    sectorBreakdownRow("Medium", Number(sectorCounts.medium || 0), 1.2, sectorRateValue),
+    sectorBreakdownRow("Long", Number(sectorCounts.long || 0), 1.5, sectorRateValue),
+    sectorBreakdownRow("Extra long", Number(sectorCounts.extraLong || 0), 2.5, sectorRateValue)
   ];
   const sectorUnits = sectorBreakdown.reduce((total, row) => total + row.nominal, 0);
   if (sectorRate && sectorUnits) {

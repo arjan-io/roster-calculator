@@ -1,4 +1,5 @@
 import { db } from "../db/connection.js";
+import { sectorCountsSql } from "../db/sectorCounts.js";
 
 export function getStatistics({ year, month } = {}) {
   const filter = normalizeFilter(year, month);
@@ -189,12 +190,7 @@ function getPayStatistics(filter) {
   const flight = flightWhere(filter, "flight_date");
   const duty = filterConditions(filter, "m.duty_date");
   const sectors = db.prepare(`
-    SELECT
-      SUM(CASE WHEN distance_nm <= 399 THEN 1 ELSE 0 END) AS short,
-      SUM(CASE WHEN distance_nm BETWEEN 400 AND 1000 THEN 1 ELSE 0 END) AS medium,
-      SUM(CASE WHEN distance_nm BETWEEN 1001 AND 1500 THEN 1 ELSE 0 END) AS long,
-      SUM(CASE WHEN distance_nm > 1500 THEN 1 ELSE 0 END) AS extraLong,
-      SUM(CASE WHEN distance_nm IS NULL THEN 1 ELSE 0 END) AS unknown
+    SELECT ${sectorCountsSql}
     FROM flights ${flight.sql}
   `).get(...flight.params);
   const duties = db.prepare(`

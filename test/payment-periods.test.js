@@ -106,6 +106,29 @@ assert.equal(result.dutyBreakdown.find((row) => row.name === "Component duty").n
 assert.equal(result.earnings.find((row) => row.label === "Salary").normal, 10000);
 assert.equal(result.earnings.find((row) => row.label === "Loyalty").special, 1200);
 
+// Classify by the same rounded nautical miles shown in Flights.
+const addFlight = db.prepare("INSERT INTO flights (flight_date, distance_nm) VALUES ('2026-11-19', ?)");
+for (const distance of [399.49, 399.5, 1000, 1000.3, 1000.5, 1500.49, 1500.5, null]) {
+  addFlight.run(distance);
+}
+const november = calculatePaymentPreview("2026-12");
+assert.deepEqual(november.sectorBreakdown.map(row => row.count), [1, 3, 2, 1]);
+
+// Both Sevilla sectors must count as Medium in the November roster.
+db.exec("DELETE FROM flights WHERE flight_date LIKE '2026-11-%'");
+const novemberId = Number(insertPeriod.run("2026-11-01", 120000).lastInsertRowid);
+insertComponent.run(novemberId, "sector", "Sector", "fixed", null, 61.07, "normal");
+for (const distance of [
+  1070.642551, 1740.74677, 168.920418, 196.900036, 191.039463, 1070.642551,
+  196.900036, 1000.093999, 1070.642551, 168.920418, 1992.022081, 799.676924, 109.917717
+]) {
+  addFlight.run(distance);
+  addFlight.run(distance);
+}
+const statement = calculatePaymentPreview("2026-12");
+assert.deepEqual(statement.sectorBreakdown.map(row => row.count), [12, 4, 6, 4]);
+assert.equal(statement.earnings.find(row => row.label === "Sector Pay").normal.toFixed(2), "2039.74");
+
 db.close();
 fs.rmSync(testDir, { recursive: true, force: true });
 console.log("Payment period tests passed.");
